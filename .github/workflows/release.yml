@@ -1,0 +1,49 @@
+name: Build and release
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+
+      - name: Test
+        run: dotnet test csharp/Keport.Tests -c Release
+
+      - name: Package
+        shell: pwsh
+        run: |
+          dotnet publish csharp/Keport -c Release -o publish
+          Remove-Item publish/*.pdb, publish/Flow.Launcher.Plugin.dll, publish/JetBrains.Annotations.dll, publish/Microsoft.Windows.SDK.NET.dll, publish/WinRT.Runtime.dll
+          Compress-Archive -Path publish/* -DestinationPath Flow.Launcher.Plugin.keport.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Flow.Launcher.Plugin.keport
+          path: Flow.Launcher.Plugin.keport.zip
+
+      - name: Release the version in plugin.json
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = (Get-Content csharp/Keport/plugin.json -Raw | ConvertFrom-Json).Version
+          $existing = gh release list --limit 200 --json tagName | ConvertFrom-Json
+          if ($existing.tagName -contains "v$version") {
+            Write-Host "v$version is already released; raise Version in plugin.json to publish again."
+            exit 0
+          }
+          gh release create "v$version" Flow.Launcher.Plugin.keport.zip --target $env:GITHUB_SHA --title "v$version" --generate-notes

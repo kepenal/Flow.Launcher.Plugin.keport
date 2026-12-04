@@ -1,0 +1,13 @@
+{
+  "$schema": "https://www.flowlauncher.com/schemas/plugin.schema.json",
+  "ID": "8e4b2c91-5a37-4d6f-b0c8-1f9a7e63d254",
+  "ActionKeywords": ["kp"],
+  "Name": "keport",
+  "Description": "Check whether ports are open, using portchecker.io",
+  "Author": "kepenal",
+  "Version": "1.0.1",
+  "Language": "csharp",
+  "Website": "https://github.com/kepenal/Flow.Launcher.Plugin.keport",
+  "IcoPath": "Images/icon.png",
+  "ExecuteFileName": "Flow.Launcher.Plugin.Keport.dll"
+}
